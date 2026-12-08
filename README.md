@@ -8,6 +8,7 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 - Chat de texto com atualização em tempo real.
 - Três canais públicos iniciais na comunidade principal.
 - Conversas privadas com mensagens em tempo real.
+- Envio de imagens, PDFs e arquivos de texto de até 10 MB em canais e conversas privadas.
 - Criação de servidores e canal geral automático.
 - Convites para outras pessoas entrarem em servidores.
 - Criação de canais de texto em servidores próprios.
@@ -24,7 +25,7 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 
 ## Configurar Supabase (obrigatório para login e chat)
 1. Crie um projeto em https://supabase.com/.
-2. Abra o **SQL Editor** do Supabase e execute o conteúdo completo de `supabase/schema.sql`.
+2. Abra o **SQL Editor** do Supabase e execute o conteúdo completo e mais recente de `supabase/schema.sql`. Isso também cria o bucket privado para anexos.
 3. Em **Project Settings → API** (ou **API Keys**), copie a **Project URL** e a chave **publishable** (ou anon/public).
 4. Abra o KatCord publicado. Na primeira tela, cole a URL e a chave publicável.
 5. Em **Authentication → URL Configuration**, configure o endereço do KatCord como Site URL e Redirect URL.
