@@ -73,6 +73,11 @@ create table if not exists public.messages (
 alter table public.messages add column if not exists server_id uuid references public.servers(id) on delete cascade;
 alter table public.messages add column if not exists channel_id uuid references public.channels(id) on delete cascade;
 
+alter table public.messages add column if not exists attachment_path text;
+alter table public.messages add column if not exists attachment_name text;
+alter table public.messages add column if not exists attachment_mime text;
+alter table public.messages add column if not exists attachment_size bigint;
+
 create table if not exists public.friend_requests (
   id uuid primary key default gen_random_uuid(),
   sender_id uuid not null references auth.users(id) on delete cascade,
@@ -100,6 +105,11 @@ create table if not exists public.direct_messages (
   content text not null check (char_length(content) between 1 and 4000),
   created_at timestamptz not null default now()
 );
+
+alter table public.direct_messages add column if not exists attachment_path text;
+alter table public.direct_messages add column if not exists attachment_name text;
+alter table public.direct_messages add column if not exists attachment_mime text;
+alter table public.direct_messages add column if not exists attachment_size bigint;
 
 create index if not exists messages_server_channel_created_idx on public.messages(server_id, channel_id, created_at);
 create index if not exists friend_requests_receiver_status_idx on public.friend_requests(receiver_id,status);
@@ -309,6 +319,35 @@ grant select,insert,update,delete on public.profiles,public.servers,public.serve
   public.channels,public.messages,public.friend_requests,public.conversations,
   public.conversation_members,public.direct_messages to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
+
+-- Private storage for chat attachments. Files are limited to 10 MB.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'katcord-uploads',
+  'katcord-uploads',
+  false,
+  10485760,
+  array['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain']
+)
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "KatCord authenticated users read attachments" on storage.objects;
+create policy "KatCord authenticated users read attachments"
+on storage.objects for select to authenticated
+using (bucket_id = 'katcord-uploads');
+
+drop policy if exists "KatCord users upload own attachments" on storage.objects;
+create policy "KatCord users upload own attachments"
+on storage.objects for insert to authenticated
+with check (bucket_id = 'katcord-uploads' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "KatCord users delete own attachments" on storage.objects;
+create policy "KatCord users delete own attachments"
+on storage.objects for delete to authenticated
+using (bucket_id = 'katcord-uploads' and (storage.foldername(name))[1] = auth.uid()::text);
 
 do $do$
 begin
