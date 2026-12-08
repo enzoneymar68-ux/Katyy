@@ -212,6 +212,7 @@ grant usage,select on all sequences in schema public to authenticated;
 do $$
 begin
   alter publication supabase_realtime add table public.messages;
+  alter publication supabase_realtime add table public.direct_messages;
 exception when duplicate_object then null;
 when undefined_object then raise notice 'Ative Realtime para public.messages no painel Supabase.';
 end $$;
