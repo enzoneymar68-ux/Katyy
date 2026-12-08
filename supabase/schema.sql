@@ -127,6 +127,17 @@ as $fn$
   );
 $fn$;
 
+create or replace function public.is_server_owner(p_server uuid, p_user uuid default auth.uid())
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $fn$
+  select exists (
+    select 1 from public.servers sv
+    where sv.id = p_server and sv.owner_id = p_user
+  );
+$fn$;
+
 create or replace function public.is_server_admin(p_server uuid, p_user uuid default auth.uid())
 returns boolean
 language sql stable security definer
@@ -244,6 +255,12 @@ drop policy if exists "Users join servers" on public.server_members;
 drop policy if exists "Admins manage server membership" on public.server_members;
 create policy "Admins manage server membership"
 on public.server_members for insert to authenticated with check (public.is_server_admin(server_id));
+drop policy if exists "Server owners manage member roles" on public.server_members;
+create policy "Server owners manage member roles"
+on public.server_members for update to authenticated
+using (public.is_server_owner(server_id))
+with check (public.is_server_owner(server_id));
+
 drop policy if exists "Users leave or owners manage membership" on public.server_members;
 create policy "Users leave or owners manage membership"
 on public.server_members for delete to authenticated
@@ -311,6 +328,7 @@ with check (sender_id = auth.uid() and public.is_conversation_member(conversatio
 
 grant usage on schema public to authenticated;
 grant execute on function public.is_server_member(uuid,uuid),
+  public.is_server_owner(uuid,uuid),
   public.is_server_admin(uuid,uuid),
   public.is_conversation_member(uuid,uuid),
   public.is_conversation_creator(uuid,uuid),
