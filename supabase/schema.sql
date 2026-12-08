@@ -14,7 +14,7 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   insert into public.profiles (id, username)
-  values (new.id, coalesce(nullif(split_part(new.email, '@', 1), ''), 'Membro'))
+  values (new.id, left(coalesce(nullif(split_part(new.email, '@', 1), ''), 'Membro'), 32))
   on conflict (id) do nothing;
   return new;
 end;
@@ -25,7 +25,7 @@ create trigger on_auth_user_created_katcord
 after insert on auth.users for each row execute procedure public.handle_new_user();
 
 insert into public.profiles (id, username)
-select id, coalesce(nullif(split_part(email, '@', 1), ''), 'Membro')
+select id, left(coalesce(nullif(split_part(email, '@', 1), ''), 'Membro'), 32)
 from auth.users
 on conflict (id) do nothing;
 
