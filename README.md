@@ -19,20 +19,25 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 - PWA: instalação pelo navegador e cache básico da interface.
 
 ## Publicar gratuitamente
-1. Abra **Settings → Pages** no repositório.
-2. Em **Build and deployment**, escolha **Deploy from a branch**.
-3. Selecione a branch `main` e a pasta `/(root)`, depois salve.
-4. Aguarde o GitHub gerar o endereço Pages. O projeto precisa ser publicado em HTTPS para login e instalação PWA funcionarem corretamente.
+O GitHub Actions publica automaticamente os arquivos na branch `gh-pages`. Na primeira vez, abra **Settings → Pages** no repositório, escolha **Deploy from a branch**, selecione `gh-pages` e `/(root)`, e salve. Depois, abra:
+https://enzoneymar68-ux.github.io/Katyy/
 
-## Configurar Supabase (obrigatório para login e chat)
-1. Crie um projeto em https://supabase.com/.
-2. Abra o **SQL Editor** do Supabase e execute o conteúdo completo e mais recente de `supabase/schema.sql`. Isso também cria o bucket privado para anexos.
-3. Em **Project Settings → API** (ou **API Keys**), copie a **Project URL** e a chave **publishable** (ou anon/public).
-4. Abra o KatCord publicado. Na primeira tela, cole a URL e a chave publicável.
-5. Em **Authentication → URL Configuration**, configure o endereço do KatCord como Site URL e Redirect URL.
-6. Cadastre uma conta e confirme o e-mail, se a confirmação estiver habilitada.
+## Configurar o banco (necessário antes de criar conta)
+O cadastro não funciona até conectar um projeto Supabase próprio. Faça isso uma única vez:
 
-**Segurança:** nunca coloque a chave `service_role` nem uma chave secreta no navegador. O app só deve receber a URL do projeto e a chave publicável.
+1. Acesse https://supabase.com/dashboard e crie uma conta Supabase ou entre na sua.
+2. Toque em **New project**, escolha uma organização, dê o nome `KatCord`, crie uma senha forte para o banco e escolha uma região próxima. Guarde a senha do banco em local seguro.
+3. Aguarde o projeto terminar de ser criado.
+4. No menu do projeto, abra **SQL Editor → New query**.
+5. No GitHub, abra `supabase/schema.sql`, copie o arquivo inteiro, cole no SQL Editor e toque em **Run**. Aguarde aparecer que a consulta foi executada.
+6. No Supabase, abra **Project Settings → API** ou **Settings → API Keys**. Copie a **Project URL** e a chave **Publishable** (ou a chave antiga **anon public**).
+7. Abra o KatCord no endereço acima. Na janela **Configurar o KatCord**, cole a URL no primeiro campo e a chave publicável no segundo; toque em **Conectar**.
+8. Quando a tela do KatCord carregar, toque em **Entrar → Criar conta**, informe seu e-mail e uma senha com pelo menos 6 caracteres.
+9. Se aparecer a mensagem para confirmar e-mail, abra a caixa de entrada e toque no link recebido. Depois volte ao KatCord e entre com o mesmo e-mail e senha.
+
+**Se o link de confirmação não chegar:** no painel Supabase, abra **Authentication → Providers → Email**. Para um primeiro teste, você pode desativar temporariamente a confirmação de e-mail (Confirm email), salvar, e tentar criar a conta novamente. Reative a confirmação antes de abrir o cadastro ao público.
+
+**Segurança:** use somente a Project URL e a chave Publishable/anon no navegador. Nunca cole a senha do banco, `service_role` ou qualquer chave secreta no KatCord.
 
 ## Como testar servidores
 - Entre na sua conta e clique no botão **＋** da coluna esquerda para criar um servidor.
@@ -44,5 +49,5 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 ## Instalação no celular e PC
 Depois de publicar em HTTPS, abra o endereço no Chrome ou navegador compatível. Quando o navegador oferecer instalação, use **Instalar aplicativo**. O botão de instalação do KatCord aparece quando o navegador disponibiliza essa opção.
 
-## O que ainda não está pronto
-Esta versão ainda não é um clone completo do Discord. Chamadas de voz/vídeo, mensagens privadas funcionais, gestão completa de amizades, upload de arquivos/imagens, cargos e permissões configuráveis, moderação, bots, notificações push e aplicativo Android nativo ainda precisam ser implementados. O MCP interno também não foi criado nesta etapa.
+## O que ainda falta
+Esta versão é uma base funcional em desenvolvimento, não um clone completo do Discord. Chamadas de voz/vídeo, bots, notificações push, moderação avançada, permissões detalhadas, aplicativo Android nativo e integrações MCP ainda não estão prontos. O backend só funciona depois que cada usuário configura o projeto Supabase e executa o SQL acima.
