@@ -1,30 +1,43 @@
 # KatCord
 
-Aplicativo de comunidade inspirado em apps de chat, com interface responsiva para celular e PC.
+KatCord é um aplicativo web de comunidades e conversas, com interface responsiva para computador e celular. O projeto usa Supabase para autenticação e banco de dados.
 
-## O que esta primeira base já faz
-- Interface escura adaptável a celular e computador.
-- Cadastro e login por e-mail via Supabase Auth.
-- Chat compartilhado em tempo real quando o backend estiver configurado.
-- Três canais iniciais: geral, apresentações e ajuda.
-- Histórico recente de mensagens carregado do banco.
-- Segurança no banco com RLS: somente usuários autenticados podem ler e enviar mensagens.
+## O que já está implementado
+- Interface escura adaptável para PC e celular.
+- Cadastro e login por e-mail.
+- Chat de texto com atualização em tempo real.
+- Três canais públicos iniciais na comunidade principal.
+- Criação de servidores e canal geral automático.
+- Convites para outras pessoas entrarem em servidores.
+- Criação de canais de texto em servidores próprios.
+- Estrutura inicial de perfis e pedidos de amizade.
+- Políticas de acesso ao banco com Row Level Security (RLS).
+- PWA: instalação pelo navegador e cache básico da interface.
 
-## Publicar a interface
-O projeto é estático. Para publicar gratuitamente pelo GitHub Pages:
-1. Abra Settings → Pages no repositório.
-2. Em Build and deployment, selecione Deploy from a branch.
-3. Escolha a branch `main` e a pasta `/(root)`, depois salve.
+## Publicar gratuitamente
+1. Abra **Settings → Pages** no repositório.
+2. Em **Build and deployment**, escolha **Deploy from a branch**.
+3. Selecione a branch `main` e a pasta `/(root)`, depois salve.
+4. Aguarde o GitHub gerar o endereço Pages. O projeto precisa ser publicado em HTTPS para login e instalação PWA funcionarem corretamente.
 
-## Configurar o backend gratuito (necessário para contas e chat)
+## Configurar Supabase (obrigatório para login e chat)
 1. Crie um projeto em https://supabase.com/.
-2. No painel, abra SQL Editor, crie uma consulta e execute todo o conteúdo de `supabase/schema.sql`.
-3. Em Project Settings → API (ou API Keys), copie a Project URL e a chave publicável (anon/public).
-4. Abra o KatCord publicado. Na tela de configuração, cole a URL e a chave publicável.
-5. Em Authentication → URL Configuration, adicione o endereço publicado do KatCord em Site URL e Redirect URLs.
-6. Se o cadastro exigir confirmação, confirme o e-mail antes de entrar.
+2. Abra o **SQL Editor** do Supabase e execute o conteúdo completo de `supabase/schema.sql`.
+3. Em **Project Settings → API** (ou **API Keys**), copie a **Project URL** e a chave **publishable** (ou anon/public).
+4. Abra o KatCord publicado. Na primeira tela, cole a URL e a chave publicável.
+5. Em **Authentication → URL Configuration**, configure o endereço do KatCord como Site URL e Redirect URL.
+6. Cadastre uma conta e confirme o e-mail, se a confirmação estiver habilitada.
 
-**Nunca use a chave `service_role` ou uma chave secreta no navegador.** A URL e a chave publicável ficam guardadas no armazenamento local do navegador usado para configurar o app.
+**Segurança:** nunca coloque a chave `service_role` nem uma chave secreta no navegador. O app só deve receber a URL do projeto e a chave publicável.
 
-## Limites desta versão
-Esta é a fundação inicial do produto, não um clone completo do Discord. Ainda não existem chamadas de voz/vídeo, mensagens privadas, amigos funcionais, servidores/canais personalizados, anexos, bots, notificações push nem aplicativo Android nativo. Esses módulos precisam ser desenvolvidos em etapas próprias.
+## Como testar servidores
+- Entre na sua conta e clique no botão **＋** da coluna esquerda para criar um servidor.
+- O KatCord mostrará um código de convite. Compartilhe esse código com outra conta.
+- A outra conta usa o botão **↗** para entrar pelo convite.
+- Dentro de um servidor, use o **＋** ao lado de CANAIS para criar um canal de texto.
+
+## Instalação no celular e PC
+Depois de publicar em HTTPS, abra o endereço no Chrome ou navegador compatível. Quando o navegador oferecer instalação, use **Instalar aplicativo**. O botão de instalação do KatCord aparece quando o navegador disponibiliza essa opção.
+
+## O que ainda não está pronto
+Esta versão ainda não é um clone completo do Discord. Chamadas de voz/vídeo, mensagens privadas funcionais, lista completa e aceitação de amizades, upload de arquivos/imagens, cargos e permissões configuráveis, moderação, bots, notificações push e aplicativo Android nativo ainda precisam ser implementados. O MCP interno também não foi criado nesta etapa.
