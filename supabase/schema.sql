@@ -1,5 +1,5 @@
--- KatCord database v2
--- Execute this entire script in Supabase SQL Editor. Safe to re-run.
+-- KatCord database schema
+-- Execute the complete file in Supabase SQL Editor. It is safe to run again.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -10,19 +10,23 @@ create table if not exists public.profiles (
 );
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = ''
-as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
 begin
   insert into public.profiles (id, username)
   values (new.id, left(coalesce(nullif(split_part(new.email, '@', 1), ''), 'Membro'), 32))
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$fn$;
 
 drop trigger if exists on_auth_user_created_katcord on auth.users;
 create trigger on_auth_user_created_katcord
-after insert on auth.users for each row execute procedure public.handle_new_user();
+after insert on auth.users
+for each row execute procedure public.handle_new_user();
 
 insert into public.profiles (id, username)
 select id, left(coalesce(nullif(split_part(email, '@', 1), ''), 'Membro'), 32)
@@ -34,7 +38,7 @@ create table if not exists public.servers (
   name text not null check (char_length(name) between 2 and 64),
   description text not null default '' check (char_length(description) <= 240),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  invite_code text not null unique default lower(substr(encode(gen_random_bytes(12), 'hex'), 1, 12)),
+  invite_code text not null unique default lower(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
   created_at timestamptz not null default now()
 );
 
@@ -66,7 +70,6 @@ create table if not exists public.messages (
   server_id uuid references public.servers(id) on delete cascade,
   channel_id uuid references public.channels(id) on delete cascade
 );
-
 alter table public.messages add column if not exists server_id uuid references public.servers(id) on delete cascade;
 alter table public.messages add column if not exists channel_id uuid references public.channels(id) on delete cascade;
 
@@ -102,38 +105,95 @@ create index if not exists messages_server_channel_created_idx on public.message
 create index if not exists friend_requests_receiver_status_idx on public.friend_requests(receiver_id,status);
 create index if not exists direct_messages_conversation_created_idx on public.direct_messages(conversation_id,created_at);
 
+-- SECURITY DEFINER helpers avoid recursive Row Level Security policies.
 create or replace function public.is_server_member(p_server uuid, p_user uuid default auth.uid())
-returns boolean language sql stable security definer set search_path=public
-as $ select exists(select 1 from public.server_members sm where sm.server_id=p_server and sm.user_id=p_user) $;
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $fn$
+  select exists (
+    select 1 from public.server_members sm
+    where sm.server_id = p_server and sm.user_id = p_user
+  );
+$fn$;
+
 create or replace function public.is_server_admin(p_server uuid, p_user uuid default auth.uid())
-returns boolean language sql stable security definer set search_path=public
-as $ select exists(select 1 from public.server_members sm where sm.server_id=p_server and sm.user_id=p_user and sm.role in ('owner','admin','moderator')) $;
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $fn$
+  select exists (
+    select 1 from public.server_members sm
+    where sm.server_id = p_server and sm.user_id = p_user
+      and sm.role in ('owner','admin','moderator')
+  );
+$fn$;
+
 create or replace function public.is_conversation_member(p_conversation uuid, p_user uuid default auth.uid())
-returns boolean language sql stable security definer set search_path=public
-as $ select exists(select 1 from public.conversation_members cm where cm.conversation_id=p_conversation and cm.user_id=p_user) $;
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $fn$
+  select exists (
+    select 1 from public.conversation_members cm
+    where cm.conversation_id = p_conversation and cm.user_id = p_user
+  );
+$fn$;
+
+create or replace function public.is_conversation_creator(p_conversation uuid, p_user uuid default auth.uid())
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $fn$
+  select exists (
+    select 1 from public.conversations c
+    where c.id = p_conversation and c.created_by = p_user
+  );
+$fn$;
 
 create or replace function public.add_server_owner()
-returns trigger language plpgsql security definer set search_path=public
-as $
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $fn$
 begin
-  insert into public.server_members(server_id,user_id,role) values(new.id,new.owner_id,'owner') on conflict do nothing;
-  insert into public.channels(server_id,name,type,position) values(new.id,'geral','text',0) on conflict do nothing;
+  insert into public.server_members(server_id,user_id,role)
+  values(new.id,new.owner_id,'owner')
+  on conflict do nothing;
+
+  insert into public.channels(server_id,name,type,position)
+  values(new.id,'geral','text',0)
+  on conflict do nothing;
   return new;
-end $;
+end;
+$fn$;
+
 drop trigger if exists katcord_server_created on public.servers;
-create trigger katcord_server_created after insert on public.servers for each row execute procedure public.add_server_owner();
+create trigger katcord_server_created
+after insert on public.servers
+for each row execute procedure public.add_server_owner();
 
 create or replace function public.join_server_by_invite(p_invite_code text)
-returns uuid language plpgsql security definer set search_path=public
-as $
+returns uuid
+language plpgsql security definer
+set search_path = ''
+as $fn$
 declare target uuid;
 begin
-  if auth.uid() is null then raise exception 'Faça login para entrar em um servidor.'; end if;
-  select id into target from public.servers where invite_code=lower(trim(p_invite_code));
-  if target is null then raise exception 'Convite inválido.'; end if;
-  insert into public.server_members(server_id,user_id,role) values(target,auth.uid(),'member') on conflict do nothing;
+  if auth.uid() is null then
+    raise exception 'Faça login para entrar em um servidor.';
+  end if;
+  select id into target from public.servers
+  where invite_code = lower(trim(p_invite_code));
+  if target is null then
+    raise exception 'Convite inválido.';
+  end if;
+  insert into public.server_members(server_id,user_id,role)
+  values(target,auth.uid(),'member')
+  on conflict do nothing;
   return target;
-end $;
+end;
+$fn$;
 
 alter table public.profiles enable row level security;
 alter table public.servers enable row level security;
@@ -146,78 +206,124 @@ alter table public.conversation_members enable row level security;
 alter table public.direct_messages enable row level security;
 
 drop policy if exists "Profiles are visible to authenticated users" on public.profiles;
-create policy "Profiles are visible to authenticated users" on public.profiles for select to authenticated using (true);
+create policy "Profiles are visible to authenticated users"
+on public.profiles for select to authenticated using (true);
 drop policy if exists "Users update their own profile" on public.profiles;
-create policy "Users update their own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+create policy "Users update their own profile"
+on public.profiles for update to authenticated
+using (auth.uid() = id) with check (auth.uid() = id);
 
 drop policy if exists "Members can view servers" on public.servers;
-create policy "Members can view servers" on public.servers for select to authenticated using (public.is_server_member(id));
+create policy "Members can view servers"
+on public.servers for select to authenticated using (public.is_server_member(id));
 drop policy if exists "Authenticated users create servers" on public.servers;
-create policy "Authenticated users create servers" on public.servers for insert to authenticated with check (owner_id=auth.uid());
+create policy "Authenticated users create servers"
+on public.servers for insert to authenticated with check (owner_id = auth.uid());
 drop policy if exists "Owners update servers" on public.servers;
-create policy "Owners update servers" on public.servers for update to authenticated using (owner_id=auth.uid()) with check (owner_id=auth.uid());
+create policy "Owners update servers"
+on public.servers for update to authenticated
+using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "Owners delete servers" on public.servers;
-create policy "Owners delete servers" on public.servers for delete to authenticated using (owner_id=auth.uid());
+create policy "Owners delete servers"
+on public.servers for delete to authenticated using (owner_id = auth.uid());
 
 drop policy if exists "Members list server members" on public.server_members;
-create policy "Members list server members" on public.server_members for select to authenticated using (public.is_server_member(server_id));
+create policy "Members list server members"
+on public.server_members for select to authenticated using (public.is_server_member(server_id));
 drop policy if exists "Users join servers" on public.server_members;
 drop policy if exists "Admins manage server membership" on public.server_members;
-create policy "Admins manage server membership" on public.server_members for insert to authenticated with check (public.is_server_admin(server_id));
+create policy "Admins manage server membership"
+on public.server_members for insert to authenticated with check (public.is_server_admin(server_id));
 drop policy if exists "Users leave or owners manage membership" on public.server_members;
-create policy "Users leave or owners manage membership" on public.server_members for delete to authenticated using (user_id=auth.uid() or public.is_server_admin(server_id));
+create policy "Users leave or owners manage membership"
+on public.server_members for delete to authenticated
+using (user_id = auth.uid() or public.is_server_admin(server_id));
 
 drop policy if exists "Members view channels" on public.channels;
-create policy "Members view channels" on public.channels for select to authenticated using (public.is_server_member(channels.server_id));
+create policy "Members view channels"
+on public.channels for select to authenticated using (public.is_server_member(server_id));
 drop policy if exists "Members create channels" on public.channels;
-create policy "Members create channels" on public.channels for insert to authenticated with check (public.is_server_admin(channels.server_id));
+create policy "Members create channels"
+on public.channels for insert to authenticated with check (public.is_server_admin(server_id));
 drop policy if exists "Admins update channels" on public.channels;
-create policy "Admins update channels" on public.channels for update to authenticated using (public.is_server_admin(channels.server_id));
+create policy "Admins update channels"
+on public.channels for update to authenticated using (public.is_server_admin(server_id));
 drop policy if exists "Admins delete channels" on public.channels;
-create policy "Admins delete channels" on public.channels for delete to authenticated using (public.is_server_admin(channels.server_id));
+create policy "Admins delete channels"
+on public.channels for delete to authenticated using (public.is_server_admin(server_id));
 
 drop policy if exists "Members read server messages" on public.messages;
-create policy "Members read server messages" on public.messages for select to authenticated using (
-  server_id is null or public.is_server_member(messages.server_id)
-);
+create policy "Members read server messages"
+on public.messages for select to authenticated
+using (server_id is null or public.is_server_member(server_id));
 drop policy if exists "Users send server messages" on public.messages;
-create policy "Users send server messages" on public.messages for insert to authenticated with check (
-  auth.uid()=user_id and (server_id is null or public.is_server_member(messages.server_id))
-);
+create policy "Users send server messages"
+on public.messages for insert to authenticated
+with check (auth.uid() = user_id and (server_id is null or public.is_server_member(server_id)));
 
 drop policy if exists "Users see own friend requests" on public.friend_requests;
-create policy "Users see own friend requests" on public.friend_requests for select to authenticated using (sender_id=auth.uid() or receiver_id=auth.uid());
+create policy "Users see own friend requests"
+on public.friend_requests for select to authenticated
+using (sender_id = auth.uid() or receiver_id = auth.uid());
 drop policy if exists "Users send friend requests" on public.friend_requests;
-create policy "Users send friend requests" on public.friend_requests for insert to authenticated with check (sender_id=auth.uid());
+create policy "Users send friend requests"
+on public.friend_requests for insert to authenticated with check (sender_id = auth.uid());
 drop policy if exists "Receivers respond to requests" on public.friend_requests;
-create policy "Receivers respond to requests" on public.friend_requests for update to authenticated using (receiver_id=auth.uid()) with check (receiver_id=auth.uid());
+create policy "Receivers respond to requests"
+on public.friend_requests for update to authenticated
+using (receiver_id = auth.uid()) with check (receiver_id = auth.uid());
 
 drop policy if exists "Members see their conversations" on public.conversations;
-create policy "Members see their conversations" on public.conversations for select to authenticated using (created_by=auth.uid() or public.is_conversation_member(id));
+create policy "Members see their conversations"
+on public.conversations for select to authenticated
+using (created_by = auth.uid() or public.is_conversation_member(id));
 drop policy if exists "Authenticated create conversations" on public.conversations;
-create policy "Authenticated create conversations" on public.conversations for insert to authenticated with check (created_by=auth.uid());
-drop policy if exists "Members see conversation membership" on public.conversation_members;
-create policy "Members see conversation membership" on public.conversation_members for select to authenticated using (public.is_conversation_member(conversation_id));
-drop policy if exists "Conversation creator adds members" on public.conversation_members;
-create policy "Conversation creator adds members" on public.conversation_members for insert to authenticated with check (public.is_conversation_creator(conversation_id) or user_id=auth.uid());
-drop policy if exists "Members read direct messages" on public.direct_messages;
-create policy "Members read direct messages" on public.direct_messages for select to authenticated using (public.is_conversation_member(direct_messages.conversation_id));
-drop policy if exists "Members send direct messages" on public.direct_messages;
-create policy "Members send direct messages" on public.direct_messages for insert to authenticated with check (sender_id=auth.uid() and public.is_conversation_member(direct_messages.conversation_id));
+create policy "Authenticated create conversations"
+on public.conversations for insert to authenticated with check (created_by = auth.uid());
 
-grant usage on schema public to authenticated;\ngrant execute on function public.is_server_member(uuid,uuid), public.is_server_admin(uuid,uuid), public.is_conversation_member(uuid,uuid), public.is_conversation_creator(uuid,uuid), public.join_server_by_invite(text) to authenticated;
-grant select,insert,update,delete on public.profiles,public.servers,public.server_members,public.channels,public.messages,public.friend_requests,public.conversations,public.conversation_members,public.direct_messages to authenticated;
+drop policy if exists "Members see conversation membership" on public.conversation_members;
+create policy "Members see conversation membership"
+on public.conversation_members for select to authenticated
+using (public.is_conversation_member(conversation_id));
+drop policy if exists "Conversation creator adds members" on public.conversation_members;
+create policy "Conversation creator adds members"
+on public.conversation_members for insert to authenticated
+with check (public.is_conversation_creator(conversation_id) or user_id = auth.uid());
+
+drop policy if exists "Members read direct messages" on public.direct_messages;
+create policy "Members read direct messages"
+on public.direct_messages for select to authenticated
+using (public.is_conversation_member(conversation_id));
+drop policy if exists "Members send direct messages" on public.direct_messages;
+create policy "Members send direct messages"
+on public.direct_messages for insert to authenticated
+with check (sender_id = auth.uid() and public.is_conversation_member(conversation_id));
+
+grant usage on schema public to authenticated;
+grant execute on function public.is_server_member(uuid,uuid),
+  public.is_server_admin(uuid,uuid),
+  public.is_conversation_member(uuid,uuid),
+  public.is_conversation_creator(uuid,uuid),
+  public.join_server_by_invite(text) to authenticated;
+grant select,insert,update,delete on public.profiles,public.servers,public.server_members,
+  public.channels,public.messages,public.friend_requests,public.conversations,
+  public.conversation_members,public.direct_messages to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
 
-do $
+do $do$
 begin
   alter publication supabase_realtime add table public.messages;
-exception when duplicate_object then null;
-when undefined_object then raise notice 'Ative Realtime para public.messages no painel Supabase.';
-end $;
-do $
+exception
+  when duplicate_object then null;
+  when undefined_object then raise notice 'Ative Realtime para public.messages no painel Supabase.';
+end;
+$do$;
+
+do $do$
 begin
   alter publication supabase_realtime add table public.direct_messages;
-exception when duplicate_object then null;
-when undefined_object then raise notice 'Ative Realtime para public.direct_messages no painel Supabase.';
-end $;
+exception
+  when duplicate_object then null;
+  when undefined_object then raise notice 'Ative Realtime para public.direct_messages no painel Supabase.';
+end;
+$do$;
