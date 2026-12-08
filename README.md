@@ -11,7 +11,7 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 - Criação de servidores e canal geral automático.
 - Convites para outras pessoas entrarem em servidores.
 - Criação de canais de texto em servidores próprios.
-- Busca de perfis por nome de usuário e abertura de conversas privadas.
+- Busca de perfis por nome de usuário, pedidos de amizade com aceitação e conversas privadas.
 - Estrutura de dados para pedidos de amizade e perfis.
 - Políticas de acesso ao banco com Row Level Security (RLS).
 - PWA: instalação pelo navegador e cache básico da interface.
@@ -37,7 +37,7 @@ KatCord é um aplicativo web de comunidades e conversas, com interface responsiv
 - O KatCord mostrará um código de convite. Compartilhe esse código com outra conta.
 - A outra conta usa o botão **↗** para entrar pelo convite.
 - Dentro de um servidor, use o **＋** ao lado de CANAIS para criar um canal de texto.
-- Para abrir uma conversa privada, entre em **Amigos** e informe o nome de usuário exato.
+- Em **Amigos**, informe o nome exato do usuário para enviar um pedido. A outra pessoa pode aceitar pelo mesmo botão; depois, uma nova conversa privada pode ser aberta.
 
 ## Instalação no celular e PC
 Depois de publicar em HTTPS, abra o endereço no Chrome ou navegador compatível. Quando o navegador oferecer instalação, use **Instalar aplicativo**. O botão de instalação do KatCord aparece quando o navegador disponibiliza essa opção.
