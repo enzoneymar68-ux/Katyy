@@ -288,7 +288,7 @@ using (public.is_conversation_member(conversation_id));
 drop policy if exists "Conversation creator adds members" on public.conversation_members;
 create policy "Conversation creator adds members"
 on public.conversation_members for insert to authenticated
-with check (public.is_conversation_creator(conversation_id) or user_id = auth.uid());
+with check (public.is_conversation_creator(conversation_id));
 
 drop policy if exists "Members read direct messages" on public.direct_messages;
 create policy "Members read direct messages"
