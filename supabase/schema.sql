@@ -193,7 +193,7 @@ drop policy if exists "Receivers respond to requests" on public.friend_requests;
 create policy "Receivers respond to requests" on public.friend_requests for update to authenticated using (receiver_id=auth.uid()) with check (receiver_id=auth.uid());
 
 drop policy if exists "Members see their conversations" on public.conversations;
-create policy "Members see their conversations" on public.conversations for select to authenticated using (public.is_conversation_member(id));
+create policy "Members see their conversations" on public.conversations for select to authenticated using (created_by=auth.uid() or public.is_conversation_member(id));
 drop policy if exists "Authenticated create conversations" on public.conversations;
 create policy "Authenticated create conversations" on public.conversations for insert to authenticated with check (created_by=auth.uid());
 drop policy if exists "Members see conversation membership" on public.conversation_members;
