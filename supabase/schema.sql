@@ -162,6 +162,7 @@ create policy "Owners delete servers" on public.servers for delete to authentica
 drop policy if exists "Members list server members" on public.server_members;
 create policy "Members list server members" on public.server_members for select to authenticated using (public.is_server_member(server_id));
 drop policy if exists "Users join servers" on public.server_members;
+drop policy if exists "Admins manage server membership" on public.server_members;
 create policy "Admins manage server membership" on public.server_members for insert to authenticated with check (public.is_server_admin(server_id));
 drop policy if exists "Users leave or owners manage membership" on public.server_members;
 create policy "Users leave or owners manage membership" on public.server_members for delete to authenticated using (user_id=auth.uid() or public.is_server_admin(server_id));
@@ -198,13 +199,13 @@ create policy "Authenticated create conversations" on public.conversations for i
 drop policy if exists "Members see conversation membership" on public.conversation_members;
 create policy "Members see conversation membership" on public.conversation_members for select to authenticated using (public.is_conversation_member(conversation_id));
 drop policy if exists "Conversation creator adds members" on public.conversation_members;
-create policy "Conversation creator adds members" on public.conversation_members for insert to authenticated with check (exists(select 1 from public.conversations c where c.id=conversation_id and c.created_by=auth.uid()) or user_id=auth.uid());
+create policy "Conversation creator adds members" on public.conversation_members for insert to authenticated with check (public.is_conversation_creator(conversation_id) or user_id=auth.uid());
 drop policy if exists "Members read direct messages" on public.direct_messages;
 create policy "Members read direct messages" on public.direct_messages for select to authenticated using (public.is_conversation_member(direct_messages.conversation_id));
 drop policy if exists "Members send direct messages" on public.direct_messages;
 create policy "Members send direct messages" on public.direct_messages for insert to authenticated with check (sender_id=auth.uid() and public.is_conversation_member(direct_messages.conversation_id));
 
-grant usage on schema public to authenticated;\ngrant execute on function public.is_server_member(uuid,uuid), public.is_server_admin(uuid,uuid), public.is_conversation_member(uuid,uuid), public.join_server_by_invite(text) to authenticated;
+grant usage on schema public to authenticated;\ngrant execute on function public.is_server_member(uuid,uuid), public.is_server_admin(uuid,uuid), public.is_conversation_member(uuid,uuid), public.is_conversation_creator(uuid,uuid), public.join_server_by_invite(text) to authenticated;
 grant select,insert,update,delete on public.profiles,public.servers,public.server_members,public.channels,public.messages,public.friend_requests,public.conversations,public.conversation_members,public.direct_messages to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
 
