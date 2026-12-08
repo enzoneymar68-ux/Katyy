@@ -209,10 +209,15 @@ grant usage on schema public to authenticated;\ngrant execute on function public
 grant select,insert,update,delete on public.profiles,public.servers,public.server_members,public.channels,public.messages,public.friend_requests,public.conversations,public.conversation_members,public.direct_messages to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
 
-do $$
+do $
 begin
   alter publication supabase_realtime add table public.messages;
-  alter publication supabase_realtime add table public.direct_messages;
 exception when duplicate_object then null;
 when undefined_object then raise notice 'Ative Realtime para public.messages no painel Supabase.';
-end $$;
+end $;
+do $
+begin
+  alter publication supabase_realtime add table public.direct_messages;
+exception when duplicate_object then null;
+when undefined_object then raise notice 'Ative Realtime para public.direct_messages no painel Supabase.';
+end $;
